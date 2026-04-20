@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ABSTERMINAL · Abstract Network Explorer</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap');
+
+    :root {
+      --bg:      #08080f;
+      --bg2:     #0d0d1c;
+      --bg3:     #111122;
+      --border:  #1c1c30;
+      --orange:  #FF6B35;
+      --orange2: rgba(255,107,53,0.12);
+      --cyan:    #00D9FF;
+      --green:   #00E676;
+      --red:     #FF4F4F;
+      --yellow:  #FFD740;
+      --white:   #E2E2F0;
+      --dim:     #3a3a55;
+      --dim2:    #555570;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Subtle scanline overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: rgba(8,8,15,0.95);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--orange);
+      letter-spacing: 0.2em;
+    }
+
+    .brand span {
+      color: var(--dim2);
+      font-weight: 300;
+      font-size: 11px;
+      margin-left: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    .net-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--dim2);
+      letter-spacing: 0.1em;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 10px;
+    }
+
+    .net-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── MAIN ───────────────────────────────────────── */
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── SEARCH ─────────────────────────────────────── */
+    .search-wrap {
+      margin-bottom: 32px;
+    }
+
+    .search-label {
+      font-size: 10px;
+      color: var(--dim2);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .addr-input {
+      flex: 1;
+      background: var(--bg2);
+      border: 1px solid var(--dim);
+      border-radius: 6px;
+      color: var(--orange);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 11px 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.02em;
+    }
+
+    .addr-input::placeholder { color: var(--dim); }
+
+    .addr-input:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 2px var(--orange2);
+    }
+
+    .scan-btn {
+      background: var(--orange);
+      color: #000;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      padding: 11px 22px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .scan-btn:hover  { opacity: 0.85; }
+    .scan-btn:active { transform: scale(0.97); }
+    .scan-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── PROGRESS ───────────────────────────────────── */
+    .progress-wrap {
+      margin-bottom: 28px;
+    }
+
+    .progress-steps {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .p-step {
+      flex: 1;
+      text-align: center;
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      padding: 4px 0;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+    }
+
+    .p-step.active {
+      color: var(--orange);
+      border-color: var(--orange);
+      background: var(--orange2);
+    }
+
+    .p-step.done {
+      color: var(--green);
+      border-color: rgba(0,230,118,0.3);
+      background: rgba(0,230,118,0.06);
+    }
+
+    .progress-status {
+      font-size: 11px;
+      color: var(--dim2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spinner {
+      width: 10px; height: 10px;
+      border: 1.5px solid var(--dim);
+      border-top-color: var(--orange);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SECTIONS ───────────────────────────────────── */
+    .section {
+      margin-bottom: 24px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .section.show {
+      opacity: 1;
+      transform: none;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg3);
+    }
+
+    .sec-bar {
+      width: 3px; height: 14px;
+      background: var(--orange);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .sec-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: 0.18em;
+    }
+
+    .sec-body {
+      padding: 16px 18px;
+    }
+
+    /* ── KV GRID ────────────────────────────────────── */
+    .kv {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      row-gap: 7px;
+    }
+
+    .kv-k { color: var(--dim2); font-size: 12px; }
+    .kv-v { color: var(--white); font-size: 12px; }
+    .kv-v.orange { color: var(--orange); font-size: 12px; }
+    .kv-v.cyan   { color: var(--cyan); }
+    .kv-v.green  { color: var(--green); }
+
+    .agw-note {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── TABLES ─────────────────────────────────────── */
+    .t {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .t th {
+      text-align: left;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--orange);
+      letter-spacing: 0.12em;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .t td {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(28,28,48,0.6);
+      font-size: 12px;
+      color: var(--white);
+    }
+
+    .t tr:last-child td { border-bottom: none; }
+    .t tbody tr:hover td { background: rgba(255,107,53,0.03); }
+
+    /* ── BADGES ─────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      border-radius: 3px;
+      padding: 2px 7px;
+    }
+
+    .badge-unlimited { background: rgba(255,79,79,0.15); color: var(--red);    border: 1px solid rgba(255,79,79,0.3); }
+    .badge-in        { background: rgba(0,230,118,0.1);  color: var(--green);  border: 1px solid rgba(0,230,118,0.25); }
+    .badge-out       { background: rgba(255,215,64,0.1); color: var(--yellow); border: 1px solid rgba(255,215,64,0.25); }
+    .badge-call      { background: rgba(0,217,255,0.1);  color: var(--cyan);   border: 1px solid rgba(0,217,255,0.25); }
+    .badge-fail      { background: rgba(255,79,79,0.1);  color: var(--red);    border: 1px solid rgba(255,79,79,0.2); }
+
+    /* ── WARN / OK BOXES ────────────────────────────── */
+    .warn-box {
+      background: rgba(255,215,64,0.07);
+      border: 1px solid rgba(255,215,64,0.2);
+      border-radius: 5px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      font-size: 11px;
+      color: var(--yellow);
+    }
+
+    .ok-msg   { color: var(--green);  font-size: 12px; }
+    .empty-msg { color: var(--dim2); font-size: 12px; }
+
+    /* ── LINKS ──────────────────────────────────────── */
+    .link {
+      color: var(--cyan);
+      text-decoration: none;
+      font-size: 11px;
+      opacity: 0.85;
+      transition: opacity 0.15s;
+    }
+    .link:hover { opacity: 1; text-decoration: underline; }
+
+    .sec-link {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+    }
+
+    /* ── LOADING PLACEHOLDER ────────────────────────── */
+    .loading-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--dim2);
+      font-size: 12px;
+    }
+
+    /* ── ERROR ──────────────────────────────────────── */
+    .err-box {
+      background: rgba(255,79,79,0.07);
+      border: 1px solid rgba(255,79,79,0.2);
+      border-radius: 6px;
+      padding: 14px 18px;
+      color: var(--red);
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    /* ── FOOTER ─────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--dim);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── ADDR COPY ──────────────────────────────────── */
+    .copy-btn {
+      background: none;
+      border: none;
+      color: var(--dim2);
+      cursor: pointer;
+      font-size: 10px;
+      font-family: inherit;
+      padding: 0 4px;
+      margin-left: 4px;
+      opacity: 0.6;
+      transition: opacity 0.15s;
+    }
+    .copy-btn:hover { opacity: 1; color: var(--orange); }
+
+    /* ── RESPONSIVE ─────────────────────────────────── */
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      main   { padding: 24px 12px 60px; }
+      .addr-input { font-size: 12px; }
+      .kv { grid-template-columns: 110px 1fr; }
+      .t th, .t td { padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    ABSTERMINAL
+    <span>Abstract Network Explorer</span>
+  </div>
+  <div class="net-badge">
+    <div class="net-dot"></div>
+    ABSTRACT MAINNET
+  </div>
+</header>
+
+<main>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <div class="search-label">$ wallet address</div>
+    <div class="search-row">
+      <input
+        type="text"
+        id="addrInput"
+        class="addr-input"
+        placeholder="0x…"
+        spellcheck="false"
+        autocomplete="off"
+      >
+      <button class="scan-btn" id="scanBtn">SCAN ▶</button>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap" hidden>
+    <div class="progress-steps" id="progressSteps">
+      <div class="p-step" id="ps1">OVERVIEW</div>
+      <div class="p-step" id="ps2">BALANCES</div>
+      <div class="p-step" id="ps3">ACTIVITY</div>
+      <div class="p-step" id="ps4">APPROVALS</div>
+      <div class="p-step" id="ps5">SESSIONS</div>
+    </div>
+    <div class="progress-status">
+      <div class="spinner"></div>
+      <span id="progressMsg">Connecting…</span>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results"></div>
+
+</main>
+
+<footer>
+  <span>Abstract Mainnet · Chain ID 2741 · Abscan API · viem</span>
+  <span>absterminal v1.0</span>
+</footer>
+
+<script>
+  const $ = id => document.getElementById(id)
+  const addrInput  = $('addrInput')
+  const scanBtn    = $('scanBtn')
+  const progressWrap = $('progressWrap')
+  const progressMsg  = $('progressMsg')
+  const results    = $('results')
+
+  addrInput.addEventListener('keydown', e => { if (e.key === 'Enter') startScan() })
+  scanBtn.addEventListener('click', startScan)
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+
+  function short(addr) {
+    if (!addr) return '???'
+    return addr.slice(0,6) + '…' + addr.slice(-4)
+  }
+
+  function fmtDate(ts) {
+    return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  }
+
+  function fmtDateShort(ts) {
+    return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  }
+
+  function abscanTx(hash)  { return `https://abscan.org/tx/${hash}` }
+  function abscanAddr(addr){ return `https://abscan.org/address/${addr}` }
+
+  function copyToClipboard(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent
+      btn.textContent = 'copied!'
+      setTimeout(() => btn.textContent = orig, 1500)
+    })
+  }
+
+  // ── Section management ────────────────────────────────────────────────────
+
+  const SECTION_DEFS = [
+    { id: 'sec-overview',  title: 'WALLET OVERVIEW' },
+    { id: 'sec-tokens',    title: 'TOKEN BALANCES' },
+    { id: 'sec-approvals', title: 'ERC20 APPROVALS' },
+    { id: 'sec-sessions',  title: 'AGW SESSION KEYS' },
+    { id: 'sec-contracts', title: 'CONNECTED APPS' },
+    { id: 'sec-txns',      title: 'RECENT TRANSACTIONS' },
+  ]
+
+  function createSections() {
+    results.innerHTML = ''
+    for (const def of SECTION_DEFS) {
+      const el = document.createElement('div')
+      el.className = 'section'
+      el.id = def.id
+      el.innerHTML = `
+        <div class="sec-head">
+          <div class="sec-bar"></div>
+          <div class="sec-title">${def.title}</div>
+        </div>
+        <div class="sec-body">
+          <div class="loading-row"><div class="spinner"></div><span>Scanning…</span></div>
+        </div>
+      `
+      results.appendChild(el)
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')))
+    }
+  }
+
+  function updateSection(id, html) {
+    const el = $(id)
+    if (!el) return
+    el.querySelector('.sec-body').innerHTML = html
+  }
+
+  // ── Renderers ─────────────────────────────────────────────────────────────
+
+  function renderOverview(d) {
+    updateSection('sec-overview', `
+      <div class="kv">
+        <span class="kv-k">Address</span>
+        <span class="kv-v orange">
+          ${d.address}
+          <button class="copy-btn" onclick="copyToClipboard('${d.address}', this)">[copy]</button>
+        </span>
+
+        <span class="kv-k">Wallet Type</span>
+        <span class="kv-v ${d.isContract ? 'cyan' : ''}">${d.walletType}</span>
+
+        <span class="kv-k">ETH Balance</span>
+        <span class="kv-v">${d.ethBalance} <span style="color:var(--dim2)">ETH</span></span>
+
+        <span class="kv-k">Transactions</span>
+        <span class="kv-v">${Number(d.txCount).toLocaleString('en-US')}</span>
+      </div>
+      ${d.isContract ? `<div class="agw-note">● Abstract Global Wallet (AGW) — smart contract account</div>` : ''}
+    `)
+  }
+
+  function renderTokens(tokens) {
+    if (!tokens.length) {
+      updateSection('sec-tokens', '<div class="empty-msg">No token balances found</div>')
+      return
+    }
+    updateSection('sec-tokens', `
+      <table class="t">
+        <thead><tr>
+          <th>Token Name</th><th>Symbol</th><th>Balance</th>
+        </tr></thead>
+        <tbody>
+          ${tokens.map(t => `<tr>
+            <td>${t.name}</td>
+            <td style="color:var(--cyan)">${t.symbol}</td>
+            <td>${t.balance}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    `)
+  }
+
+  function renderApprovals(approvals, address) {
+    if (!approvals.length) {
+      updateSection('sec-approvals', '<div class="ok-msg">✓&nbsp; No active token approvals found</div>')
+      return
+    }
+
+    const hasUnlimited = approvals.some(a => a.isUnlimited)
+    const warn = hasUnlimited
+      ? `<div class="warn-box">⚠&nbsp; Unlimited approvals detected — revoke unused ones to reduce risk</div>`
+      : ''
+
+    const rows = approvals.map(a => `<tr>
+      <td>${a.tokenSymbol}</td>
+      <td>
+        <a class="link" href="${abscanAddr(a.spender)}" target="_blank">${short(a.spender)}</a>
+      </td>
+      <td>
+        ${a.isUnlimited
+          ? `<span class="badge badge-unlimited">UNLIMITED</span>`
+          : `<span style="color:var(--yellow)">${a.allowanceFormatted} ${a.tokenSymbol}</span>`
+        }
+      </td>
+      <td style="color:var(--dim2)">${a.blockNumber ?? '?'}</td>
+    </tr>`).join('')
+
+    updateSection('sec-approvals', `
+      ${warn}
+      <table class="t">
+        <thead><tr>
+          <th>Token</th><th>Spender</th><th>Allowance</th><th>Block</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="sec-link">
+        <a class="link" href="https://abscan.org/tokenapprovalchecker" target="_blank">
+          → Revoke approvals on abscan.org
+        </a>
+      </div>
+    `)
+  }
+
+  function renderSessionKeys(sessions) {
+    if (!sessions.length) {
+      updateSection('sec-sessions', '<div class="empty-msg">No active session keys found</div>')
+      return
+    }
+
+    const rows = sessions.map(s => {
+      const exp = new Date(s.expiresAt)
+      const expStr = exp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      const isHighRisk = s.feeLimit === 'Unlimited' || s.feeLimit.includes('10000')
+      return `<tr>
+        <td style="color:var(--dim2);font-size:11px">${short(s.signer)}</td>
+        <td>${isHighRisk
+          ? `<span class="badge badge-unlimited">${s.feeLimit}</span>`
+          : `<span style="color:var(--yellow)">${s.feeLimit}</span>`
+        }</td>
+        <td style="color:var(--dim2)">${expStr}</td>
+        <td style="color:var(--dim2);font-size:11px">${s.callPoliciesCount} call / ${s.transferPoliciesCount} transfer</td>
+      </tr>`
+    }).join('')
+
+    updateSection('sec-sessions', `
+      <div style="font-size:11px;color:var(--yellow);margin-bottom:12px">
+        ⚠&nbsp; Session keys allow apps to sign transactions on your behalf — revoke unused ones
+      </div>
+      <table class="t">
+        <thead><tr>
+          <th>App Signer</th><th>Spend Limit</th><th>Expires</th><th>Policies</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="sec-link">
+        <a class="link" href="https://portal.abs.xyz" target="_blank">
+          → Manage & revoke session keys at portal.abs.xyz
+        </a>
+      </div>
+    `)
+  }
+
+  function renderContracts(contracts) {
+    if (!contracts.length) {
+      updateSection('sec-contracts', '<div class="empty-msg">No contract interactions found</div>')
+      return
+    }
+
+    const rows = contracts.map(c => `<tr>
+      <td><a class="link" href="${abscanAddr(c.address)}" target="_blank">${short(c.address)}</a></td>
+      <td style="color:var(--cyan)">${c.txCount}</td>
+      <td style="color:var(--dim2)">${fmtDate(c.lastSeen)}</td>
+    </tr>`).join('')
+
+    updateSection('sec-contracts', `
+      <table class="t">
+        <thead><tr>
+          <th>Contract</th><th>Calls</th><th>Last Seen</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `)
+  }
+
+  function renderTransactions(txs, address) {
+    if (!txs.length) {
+      updateSection('sec-txns', '<div class="empty-msg">No transactions found</div>')
+      return
+    }
+
+    const rows = txs.map(tx => {
+      const typeBadge = tx.isError
+        ? `<span class="badge badge-fail">✗ FAIL</span>`
+        : tx.isContractCall
+          ? (tx.isOutgoing
+              ? `<span class="badge badge-call">→ CALL</span>`
+              : `<span class="badge badge-call">← CALL</span>`)
+          : tx.isOutgoing
+            ? `<span class="badge badge-out">→ SEND</span>`
+            : `<span class="badge badge-in">← RECV</span>`
+
+      let val
+      if (tx.tokenSymbol && tx.tokenValue) {
+        val = `${tx.tokenValue} <span style="color:var(--cyan)">${tx.tokenSymbol}</span>`
+      } else if (parseFloat(tx.value) > 0) {
+        val = `${parseFloat(tx.value).toFixed(5)} <span style="color:var(--dim2)">ETH</span>`
+      } else {
+        val = `<span style="color:var(--dim2)">—</span>`
+      }
+
+      return `<tr>
+        <td><a class="link" href="${abscanTx(tx.hash)}" target="_blank">${short(tx.hash)}</a></td>
+        <td>${typeBadge}</td>
+        <td>${val}</td>
+        <td style="color:var(--dim2)">${fmtDateShort(tx.timestamp)}</td>
+      </tr>`
+    }).join('')
+
+    updateSection('sec-txns', `
+      <div style="font-size:10px;color:var(--dim2);margin-bottom:10px;letter-spacing:0.05em">
+        Son ${txs.length} işlem (normal tx + token transfer birleşik)
+      </div>
+      <table class="t">
+        <thead><tr>
+          <th>Hash</th><th>Tür</th><th>Miktar</th><th>Tarih</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="sec-link">
+        <a class="link" href="${abscanAddr(address)}" target="_blank">
+          → Tüm geçmiş için abscan.org
+        </a>
+      </div>
+    `)
+  }
+
+  // ── Step tracker ──────────────────────────────────────────────────────────
+
+  function setStep(n) {
+    for (let i = 1; i <= 5; i++) {
+      const el = $(`ps${i}`)
+      if (i < n)       el.className = 'p-step done'
+      else if (i === n) el.className = 'p-step active'
+      else              el.className = 'p-step'
+    }
+  }
+
+  // ── Main scan ─────────────────────────────────────────────────────────────
+
+  function startScan() {
+    const raw = addrInput.value.trim()
+    if (!raw) return
+
+    if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) {
+      results.innerHTML = `<div class="err-box">✗&nbsp; Invalid address. Please enter a valid 0x… Ethereum address.</div>`
+      return
+    }
+
+    scanBtn.disabled = true
+    progressWrap.hidden = false
+    setStep(1)
+    progressMsg.textContent = 'Connecting to Abstract mainnet…'
+    createSections()
+
+    const address = raw
+    const es = new EventSource(`/api/scan/${address}`)
+
+    es.addEventListener('status', e => {
+      const d = JSON.parse(e.data)
+      setStep(d.step)
+      progressMsg.textContent = d.msg
+    })
+
+    es.addEventListener('overview', e => {
+      renderOverview(JSON.parse(e.data))
+    })
+
+    es.addEventListener('tokens', e => {
+      renderTokens(JSON.parse(e.data))
+    })
+
+    es.addEventListener('approvals', e => {
+      renderApprovals(JSON.parse(e.data), address)
+    })
+
+    es.addEventListener('sessionKeys', e => {
+      renderSessionKeys(JSON.parse(e.data))
+    })
+
+    es.addEventListener('contracts', e => {
+      renderContracts(JSON.parse(e.data))
+    })
+
+    es.addEventListener('transactions', e => {
+      renderTransactions(JSON.parse(e.data), address)
+    })
+
+    es.addEventListener('done', () => {
+      progressWrap.hidden = true
+      scanBtn.disabled = false
+      for (let i = 1; i <= 5; i++) $(`ps${i}`).className = 'p-step done'
+      es.close()
+    })
+
+    es.addEventListener('error', e => {
+      try {
+        const d = JSON.parse(e.data)
+        results.prepend(Object.assign(document.createElement('div'), {
+          className: 'err-box',
+          innerHTML: `✗&nbsp; ${d.msg}`
+        }))
+      } catch {}
+      progressWrap.hidden = true
+      scanBtn.disabled = false
+      es.close()
+    })
+
+    es.onerror = () => {
+      if (es.readyState === EventSource.CLOSED) return
+      progressWrap.hidden = true
+      scanBtn.disabled = false
+      es.close()
+    }
+  }
+</script>
+</body>
+</html>

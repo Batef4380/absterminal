@@ -1,0 +1,22 @@
+{
+  "name": "absterminal",
+  "version": "1.0.0",
+  "description": "Abstract Network Wallet Explorer - Terminal Interface",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "absterminal": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "web": "node server.js"
+  },
+  "dependencies": {
+    "@abstract-foundation/agw-client": "^1.12.3",
+    "chalk": "^5.3.0",
+    "cli-table3": "^0.6.3",
+    "express": "^4.19.2",
+    "ora": "^8.0.1",
+    "viem": "^2.21.0"
+  }
+}
